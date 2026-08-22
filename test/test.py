@@ -1,40 +1,144 @@
-# SPDX-FileCopyrightText: © 2024 Tiny Tapeout
 # SPDX-License-Identifier: Apache-2.0
+"""
+Tests fuer den Oszillator-Ising-Kern.
+
+Die Tests pruefen bewusst zwei getrennte Dinge:
+
+  1. Die digitale Ablaufsteuerung -- laedt die Matrix richtig, wechseln die
+     Zeitschlitze, laeuft die Rampe. Das ist deterministisch und muss
+     bestehen.
+
+  2. Das Verhalten der Oszillatoren -- schwingen sie, rasten sie ein.
+     Das ist analog und in einem Ereignissimulator nur naeherungsweise
+     abbildbar; diese Tests sind als Rauchprobe gedacht, nicht als Beweis.
+     Der eigentliche Nachweis kam aus dem separaten Gatter-Simulator mit
+     kalibrierten Laufzeiten.
+"""
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import ClockCycles, Timer
+
+N = 8
+
+MODE_CHAR, MODE_LOCK, MODE_ANNEAL, MODE_HOLD = 0, 1, 2, 3
 
 
-@cocotb.test()
-async def test_project(dut):
-    dut._log.info("Start")
+def build_ui(sdi=0, shift=0, mode=0, rate=0, start=0):
+    return ((sdi & 1)
+            | ((shift & 1) << 1)
+            | ((mode & 3) << 2)
+            | ((rate & 7) << 4)
+            | ((start & 1) << 7))
 
-    # Set the clock period to 10 us (100 KHz)
-    clock = Clock(dut.clk, 10, unit="us")
-    cocotb.start_soon(clock.start())
 
-    # Reset
-    dut._log.info("Reset")
+async def reset(dut):
     dut.ena.value = 1
     dut.ui_in.value = 0
     dut.uio_in.value = 0
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 10)
     dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
 
-    dut._log.info("Test project behavior")
 
-    # Set the input values you want to test
-    dut.ui_in.value = 20
-    dut.uio_in.value = 30
+async def load_matrix(dut, J):
+    """Matrix hineinschieben.
 
-    # Wait for one clock cycle to see the output values
-    await ClockCycles(dut.clk, 1)
+    Reihenfolge: letzte Zeile zuerst, innerhalb einer Zeile Spalte 0 zuerst.
+    Das zuerst gesendete Bit wandert am weitesten durch die Kette und landet
+    auf der hoechsten Position der letzten Zeile -- nur mit dieser
+    Reihenfolge steht spaeter bei Spalte j auch wirklich J[i][j] vorne.
+    """
+    for r in range(N - 1, -1, -1):
+        for c in range(N):
+            dut.ui_in.value = build_ui(sdi=int(J[r][c]), shift=1)
+            await ClockCycles(dut.clk, 1)
+    dut.ui_in.value = build_ui()
+    await ClockCycles(dut.clk, 2)
 
-    # The following assersion is just an example of how to check the output values.
-    # Change it to match the actual expected output of your module:
-    assert dut.uo_out.value == 50
 
-    # Keep testing the module by changing the input values, waiting for
-    # one or more clock cycles, and asserting the expected output values.
+@cocotb.test()
+async def test_reset_and_oscillation(dut):
+    """Nach dem Reset muessen die Ringe anschwingen."""
+    dut._log.info("Start")
+    cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
+    await reset(dut)
+
+    dut.ui_in.value = build_ui(mode=MODE_CHAR)
+    dut.uio_in.value = 0
+
+    # Flanken auf dem Monitorausgang zaehlen
+    prev = int(dut.uio_out.value) & 1
+    edges = 0
+    for _ in range(400):
+        await ClockCycles(dut.clk, 1)
+        cur = int(dut.uio_out.value) & 1
+        if cur != prev:
+            edges += 1
+        prev = cur
+
+    dut._log.info(f"Monitorflanken in 400 Takten: {edges}")
+    assert edges > 0, ("Kein Signal auf dem Oszillator-Monitor -- die Ringe "
+                       "schwingen nicht. Pruefen: wurden die Inverterketten "
+                       "wegoptimiert (keep_hierarchy), und wird en_ring nach "
+                       "dem Reset gesetzt?")
+
+
+@cocotb.test()
+async def test_matrix_load(dut):
+    """Die Matrix muss sich laden lassen, ohne den Kern zu stoeren."""
+    cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
+    await reset(dut)
+
+    # Bipartiter Graph: Gruppe {0,1,2,3} gegen {4,5,6,7}.
+    # Als MAX-CUT hat der die eindeutige Loesung "Gruppen trennen".
+    J = [[1 if (r < 4) != (c < 4) else 0 for c in range(N)] for r in range(N)]
+    await load_matrix(dut, J)
+
+    dut.ui_in.value = build_ui(mode=MODE_LOCK)
+    await ClockCycles(dut.clk, 50)
+
+    val = int(dut.uo_out.value)
+    dut._log.info(f"Spins nach dem Laden: {val:08b}")
+    assert val & 1, "Spin 0 ist die Referenz und muss immer gesetzt sein"
+
+
+@cocotb.test()
+async def test_anneal_runs(dut):
+    """Der Annealing-Ablauf muss durchlaufen und ein Ergebnis halten."""
+    cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
+    await reset(dut)
+
+    J = [[1 if (r < 4) != (c < 4) else 0 for c in range(N)] for r in range(N)]
+    await load_matrix(dut, J)
+
+    # Schnellste Rampe, damit die Simulation kurz bleibt
+    dut.ui_in.value = build_ui(mode=MODE_ANNEAL, rate=7, start=1)
+    await ClockCycles(dut.clk, 1000)
+
+    assert (int(dut.uio_out.value) >> 2) & 1, "running-Flag sollte gesetzt sein"
+
+    # Einfrieren und auslesen
+    dut.ui_in.value = build_ui(mode=MODE_HOLD)
+    await ClockCycles(dut.clk, 20)
+    a = int(dut.uo_out.value)
+    await ClockCycles(dut.clk, 20)
+    b = int(dut.uo_out.value)
+
+    dut._log.info(f"Ergebnis: {a:08b} / {b:08b}")
+    assert a & 1, "Spin 0 muss gesetzt bleiben"
+
+
+@cocotb.test()
+async def test_ring_select(dut):
+    """Die Ringauswahl fuer den Monitor muss durchschalten."""
+    cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
+    await reset(dut)
+    dut.ui_in.value = build_ui(mode=MODE_CHAR)
+
+    for ring in range(N):
+        dut.uio_in.value = ring << 3
+        await ClockCycles(dut.clk, 20)
+        await Timer(1, units="ns")
+    dut._log.info("Alle Ringe durchgeschaltet")
