@@ -37,14 +37,14 @@
 
   "//": "Reine Geometrie, kein Anschluss, keine Funktion. Erzeugt von",
   "//": "ising-chip/logo/make_logo_macro.py im Hauptprojekt. Das Makro ist",
-  "//": "184.0 x 88.8 um gross und steht bei (9.04, 216.18); die Kernflaeche",
-  "//": "reicht von (2.88, 3.78) bis (199.2, 309.96).",
+  "//": "184.0 x 88.8 um gross und steht mittig bei (9.04, 112.46); die",
+  "//": "Kernflaeche reicht von (2.88, 3.78) bis (199.2, 309.96).",
 
   "MACROS": {
     "hasi_logo": {
       "instances": {
         "u_logo": {
-          "location": [9.04, 216.18],
+          "location": [9.04, 112.46],
           "orientation": "N"
         }
       },
@@ -61,7 +61,13 @@
   "//": "benachbarte TopMetal1-Streifen, und zwischen zwei benachbarten",
   "//": "Streifen liegen VDD und VSS -- das waere ein Kurzschluss. Rechteck",
   "//": "mit 2 um Rand um das Makro.",
-  "PDN_OBSTRUCTIONS": [["TopMetal1", 7.04, 214.18, 195.04, 307.0]],
+  "//": "",
+  "//": "Deshalb sitzt das Makro senkrecht MITTIG: die Aussparung",
+  "//": "unterbricht die senkrechten Streifen ueber ihre volle Breite. Sass",
+  "//": "es oben, erreichten die Streifen die Oberkante nicht mehr, und der",
+  "//": "Precheck faellt mit \"Port VGND is too far from top edge of module\"",
+  "//": "-- Tiny Tapeout verbindet die Kacheln ueber genau diese Anschluesse.",
+  "PDN_OBSTRUCTIONS": [["TopMetal1", 7.04, 110.46, 195.04, 203.28]],
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",

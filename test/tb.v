@@ -50,4 +50,13 @@ module tb ();
 
 endmodule
 
+`ifdef GL_TEST
+// Das Logo ist reine Geometrie und hat kein Verilog-Modell. Die
+// Gate-Level-Netzliste instanziiert es trotzdem, also braucht die
+// Simulation eine leere Huelle -- sonst bricht die Elaboration mit
+// "Unknown module type: hasi_logo" ab.
+module hasi_logo ();
+endmodule
+`endif
+
 `default_nettype wire
