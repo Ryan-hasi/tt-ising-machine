@@ -15,9 +15,32 @@ Die Tests pruefen bewusst zwei getrennte Dinge:
      kalibrierten Laufzeiten.
 """
 
+import os
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, Timer
+
+# Gate-Level-Lauf? Die Ringtests muessen dann uebersprungen werden, und das
+# ist eine Eigenschaft des PDK, nicht eine Nachlaessigkeit hier:
+#
+# Die Funktionsmodelle von sg13g2 tragen ausschliesslich Nulllaufzeiten --
+# im gesamten Modell kommt als Verzoegerung nur (0.0,0.0) vor, und einen
+# Schalter wie UNIT_DELAY (sky130) gibt es bei IHP nicht. Ein Ringoszillator
+# aus solchen Zellen ist eine kombinatorische Schleife ohne jede
+# Verzoegerung: der Simulator dreht in einer einzigen Zeitscheibe endlos und
+# kommt nie weiter. Kein Testaufbau kann das umgehen.
+#
+# Was im Gate-Level dennoch pruefbar ist, prueft test_gl_netlist_and_reset
+# weiter unten: dass die Netzliste ueberhaupt elaboriert und dass der
+# Ruecksetzzustand stimmt. Solange rst_n anliegt, ist en_ring null, die
+# Ringe stehen still und es gibt keine Schleife.
+#
+# Der Nachweis fuer das Schwingen kommt aus der RTL-Simulation mit
+# kalibrierten Gatterlaufzeiten (dieselbe Datei, GATES != yes) und aus dem
+# ereignisgesteuerten Gatter-Simulator mit Prozessstreuung in
+# ising-chip/sim/ des Hauptprojekts.
+GL = os.environ.get("GATES", "no") == "yes"
 
 N = 8
 
@@ -58,7 +81,7 @@ async def load_matrix(dut, J):
     await ClockCycles(dut.clk, 2)
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_reset_and_oscillation(dut):
     """Nach dem Reset muessen die Ringe anschwingen."""
     dut._log.info("Start")
@@ -85,7 +108,7 @@ async def test_reset_and_oscillation(dut):
                        "dem Reset gesetzt?")
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_matrix_load(dut):
     """Die Matrix muss sich laden lassen, ohne den Kern zu stoeren."""
     cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
@@ -104,7 +127,7 @@ async def test_matrix_load(dut):
     assert val & 1, "Spin 0 ist die Referenz und muss immer gesetzt sein"
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_anneal_runs(dut):
     """Der Annealing-Ablauf muss durchlaufen und ein Ergebnis halten."""
     cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
@@ -130,7 +153,7 @@ async def test_anneal_runs(dut):
     assert a & 1, "Spin 0 muss gesetzt bleiben"
 
 
-@cocotb.test()
+@cocotb.test(skip=GL)
 async def test_ring_select(dut):
     """Die Ringauswahl fuer den Monitor muss durchschalten."""
     cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
@@ -142,3 +165,33 @@ async def test_ring_select(dut):
         await ClockCycles(dut.clk, 20)
         await Timer(1, units="ns")
     dut._log.info("Alle Ringe durchgeschaltet")
+
+
+@cocotb.test(skip=not GL)
+async def test_gl_netlist_and_reset(dut):
+    """Gate-Level: Netzliste elaboriert, Ruecksetzzustand stimmt.
+
+    rst_n bleibt absichtlich die ganze Zeit unten. Damit ist en_ring null,
+    die Ringe stehen still, und es entsteht keine kombinatorische Schleife
+    ohne Verzoegerung -- siehe die Begruendung am Dateikopf.
+    """
+    cocotb.start_soon(Clock(dut.clk, 20, units="ns").start())
+    dut.ena.value = 1
+    dut.ui_in.value = 0
+    dut.uio_in.value = 0
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 20)
+
+    # Richtungsvektor der bidirektionalen Pins: 0..2 raus, 3..7 rein
+    assert int(dut.uio_oe.value) == 0b00000111, (
+        f"uio_oe ist {int(dut.uio_oe.value):#04x}, erwartet 0x07")
+
+    # Beide Monitorteiler und das Laufflag sind zurueckgesetzt
+    assert int(dut.uio_out.value) == 0, (
+        f"uio_out ist {int(dut.uio_out.value):#04x}, im Reset erwartet 0x00")
+
+    # sync2 ist null, die Normierung auf Spin 0 invertiert -> alle Bits eins
+    assert int(dut.uo_out.value) == 0xFF, (
+        f"uo_out ist {int(dut.uo_out.value):#04x}, im Reset erwartet 0xff")
+
+    dut._log.info("Gate-Level: Netzliste und Ruecksetzzustand in Ordnung")

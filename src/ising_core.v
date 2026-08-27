@@ -218,8 +218,15 @@ module ising_core #(
 
       // Glitchfreies Umschalten: getaktet mit dem eigenen Quadraturabgriff,
       // also in der Mitte des stabilen Fensters zwischen zwei Flanken.
+      // Reset noetig: ohne ihn steht slow_q beim Start auf X, der Mux gibt
+      // X weiter und der komplette Ring bleibt undefiniert -- er schwingt
+      // dann weder in der Simulation noch nachweisbar im Gate-Level-Modell.
+      // Ruecksetzwert 0 = schneller Zweig, also nominale Frequenz.
       reg slow_q;
-      always @(posedge quad[i]) slow_q <= raw;
+      always @(posedge quad[i] or negedge rst_n) begin
+        if (!rst_n) slow_q <= 1'b0;
+        else        slow_q <= raw;
+      end
       assign slow[i] = slow_q;
     end
   endgenerate
@@ -229,7 +236,10 @@ module ising_core #(
   // ---------------------------------------------------------------------
   reg [N-1:0] sample, sync1, sync2;
 
-  always @(posedge rtap[Q]) sample <= phase;
+  always @(posedge rtap[Q] or negedge rst_n) begin
+    if (!rst_n) sample <= {N{1'b0}};
+    else        sample <= phase;
+  end
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -257,8 +267,16 @@ module ising_core #(
   end
 
   reg [7:0] div_osc, div_shil;
-  always @(posedge sel_ring)  div_osc  <= div_osc  + 8'd1;
-  always @(posedge shil_ref)  div_shil <= div_shil + 8'd1;
+
+  always @(posedge sel_ring or negedge rst_n) begin
+    if (!rst_n) div_osc <= 8'd0;
+    else        div_osc <= div_osc + 8'd1;
+  end
+
+  always @(posedge shil_ref or negedge rst_n) begin
+    if (!rst_n) div_shil <= 8'd0;
+    else        div_shil <= div_shil + 8'd1;
+  end
 
   assign osc_mon  = div_osc[7];
   assign shil_mon = div_shil[7];
