@@ -6,10 +6,10 @@ MACRO hasi_logo
   CLASS BLOCK ;
   FOREIGN hasi_logo 0 0 ;
   ORIGIN 0 0 ;
-  SIZE 158.000 BY 76.880 ;
+  SIZE 184.000 BY 88.819 ;
   OBS
     LAYER TopMetal1 ;
-      RECT 0 0 158.000 76.880 ;
+      RECT 0 0 184.000 88.819 ;
   END
 END hasi_logo
 
