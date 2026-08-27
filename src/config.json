@@ -33,18 +33,30 @@
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
-  "//": "--- Chip-Art: Hasi-Logo auf TopMetal1 ---------------------------",
+  "//": "--- Chip-Art: Hasi-Logo auf Metal5 -------------------------------",
 
   "//": "Reine Geometrie, kein Anschluss, keine Funktion. Erzeugt von",
-  "//": "ising-chip/logo/make_logo_macro.py im Hauptprojekt. Das Makro ist",
-  "//": "88.0 x 184.0 um gross und steht bei (5.88, 64.87). Die Kernflaeche",
-  "//": "reicht von (2.88, 3.78) bis (199.2, 309.96).",
+  "//": "ising-chip/logo/make_logo_macro.py im Hauptprojekt. Makro 184 x 89 um",
+  "//": "bei (9.04, 112.37), Kernflaeche (2.88, 3.78) .. (199.2, 309.96).",
+  "//": "",
+  "//": "Warum Metal5 und nicht TopMetal1, was der Leitfaden nennt: TopMetal1",
+  "//": "traegt das Stromnetz. Zehn Streifen zu 2.2 um, abwechselnd VPWR und",
+  "//": "VGND, im Abstand 38.87 um, ueber die volle Hoehe. Logo darueber hiesse",
+  "//": "VDD an VSS. Und aussparen geht nicht: der Precheck verlangt, dass JEDE",
+  "//": "Anschlussflaeche eine Kante erreicht, weil Tiny Tapeout die Kacheln",
+  "//": "darueber verbindet -- ein durchtrennter Streifen faellt immer durch.",
+  "//": "",
+  "//": "Metal5 ist dagegen vollstaendig leer (0 um Leitungslaenge laut",
+  "//": "Routing-Bericht; die Verdrahtung endet auf Metal4), steht auf der",
+  "//": "Freigabeliste des Prechecks, und der Router weicht dem Makro aus, weil",
+  "//": "dessen LEF dort eine Sperrflaeche meldet. Nebeneffekt: 0.2 um",
+  "//": "Mindestbreite statt 1.64 erlauben ein viermal feineres Raster.",
 
   "MACROS": {
     "hasi_logo": {
       "instances": {
         "u_logo": {
-          "location": [5.88, 64.87],
+          "location": [9.04, 112.37],
           "orientation": "N"
         }
       },
@@ -56,20 +68,6 @@
   "//": "Das Makro hat bewusst keine Anschluesse -- sonst bricht die",
   "//": "Netzlistenpruefung ab.",
   "IGNORE_DISCONNECTED_MODULES": ["hasi_logo"],
-
-  "//": "Stromnetz im Logobereich aussparen. Ohne das verbindet das Logo",
-  "//": "benachbarte TopMetal1-Streifen, und zwischen zwei benachbarten",
-  "//": "Streifen liegen VDD und VSS -- das waere ein Kurzschluss.",
-  "//": "",
-  "//": "Deshalb steht das Makro HOCHKANT und LINKS. Die Aussparung",
-  "//": "unterbricht die senkrechten Streifen ueber ihre volle Breite; die",
-  "//": "waagrechten Versorgungsschienen der Zellreihen ueberbruecken das",
-  "//": "nicht, sie haengen selbst an den Streifen. Quer und mittig zerfiel",
-  "//": "das Netz deshalb in zwei Inseln: 43221 power grid violations,",
-  "//": "PSM-0069 Check connectivity failed. Hochkant und links bleiben",
-  "//": "rechts 105 um Kernbreite frei -- bei 38.87 um Rasterweite mehr als",
-  "//": "zwei Streifen, die von der Unter- bis zur Oberkante durchlaufen.",
-  "PDN_OBSTRUCTIONS": [["TopMetal1", 3.88, 62.87, 95.88, 250.87]],
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
