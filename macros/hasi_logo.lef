@@ -1,0 +1,16 @@
+VERSION 5.7 ;
+BUSBITCHARS "[]" ;
+DIVIDERCHAR "/" ;
+
+MACRO hasi_logo
+  CLASS BLOCK ;
+  FOREIGN hasi_logo 0 0 ;
+  ORIGIN 0 0 ;
+  SIZE 158.000 BY 76.880 ;
+  OBS
+    LAYER TopMetal1 ;
+      RECT 0 0 158.000 76.880 ;
+  END
+END hasi_logo
+
+END LIBRARY

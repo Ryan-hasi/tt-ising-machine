@@ -103,9 +103,38 @@ module tt_um_hasi_ising (
   assign uio_out = {5'b00000, run, shil_mon, osc_mon};
   assign uio_oe  = 8'b00000111;
 
+  // ---------------------------------------------------------------------
+  // Chip-Art: das Hasi-Logo, geaetzt in TopMetal1
+  // ---------------------------------------------------------------------
+  // Reine Geometrie ohne elektrische Funktion. Das Makro traegt keinen
+  // einzigen Anschluss; es steht hier nur, damit die Platzierung weiss,
+  // dass in seiner Flaeche keine Standardzelle stehen darf.
+  //
+  // Warum das nichts kostet: der Bericht des ersten Durchlaufs weist fuer
+  // TopMetal1 und TopMetal2 jeweils 0 um Leitungslaenge aus -- die
+  // Verdrahtung dieses Entwurfs endet auf Metal4. Das Logo liegt also auf
+  // einer Lage, auf der kein Signal verlaeuft, und kann keinen Pfad
+  // verlaengern. Der Kern belegte 21,8 % der Kernflaeche; das Makro nimmt
+  // rund ein Fuenftel davon weg und laesst immer noch reichlich Platz.
+  //
+  // Das Stromnetz liegt allerdings auf derselben Lage. Es wird im
+  // Logobereich ueber PDN_OBSTRUCTIONS in src/config.json ausgespart --
+  // ohne das wuerde das Logo benachbarte Streifen verbinden, und zwischen
+  // zwei benachbarten Streifen liegen VDD und VSS.
+  //
+  // (* keep *) ist Pflicht: ein Modul ohne Anschluesse wirft die Synthese
+  // sonst als tote Logik weg, und das Logo waere still verschwunden.
+  (* keep *) hasi_logo u_logo ();
+
   // ena wird von der Multiplexer-Ebene getrieben und hier nicht gebraucht
   wire _unused = &{ena, uio_in[2:0], uio_in[7:6], 1'b0};
 
+endmodule
+
+// Vom Platzierer aus dem GDS/LEF in macros/ eingesetzt, siehe MACROS in
+// src/config.json. Fuer die Synthese ist es eine leere Huelle.
+(* blackbox *) (* keep *)
+module hasi_logo ();
 endmodule
 
 `default_nettype wire
