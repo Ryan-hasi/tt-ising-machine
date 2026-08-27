@@ -37,14 +37,14 @@
 
   "//": "Reine Geometrie, kein Anschluss, keine Funktion. Erzeugt von",
   "//": "ising-chip/logo/make_logo_macro.py im Hauptprojekt. Das Makro ist",
-  "//": "184.0 x 88.8 um gross und steht mittig bei (9.04, 112.46); die",
-  "//": "Kernflaeche reicht von (2.88, 3.78) bis (199.2, 309.96).",
+  "//": "88.0 x 184.0 um gross und steht bei (5.88, 64.87). Die Kernflaeche",
+  "//": "reicht von (2.88, 3.78) bis (199.2, 309.96).",
 
   "MACROS": {
     "hasi_logo": {
       "instances": {
         "u_logo": {
-          "location": [9.04, 112.46],
+          "location": [5.88, 64.87],
           "orientation": "N"
         }
       },
@@ -59,15 +59,17 @@
 
   "//": "Stromnetz im Logobereich aussparen. Ohne das verbindet das Logo",
   "//": "benachbarte TopMetal1-Streifen, und zwischen zwei benachbarten",
-  "//": "Streifen liegen VDD und VSS -- das waere ein Kurzschluss. Rechteck",
-  "//": "mit 2 um Rand um das Makro.",
+  "//": "Streifen liegen VDD und VSS -- das waere ein Kurzschluss.",
   "//": "",
-  "//": "Deshalb sitzt das Makro senkrecht MITTIG: die Aussparung",
-  "//": "unterbricht die senkrechten Streifen ueber ihre volle Breite. Sass",
-  "//": "es oben, erreichten die Streifen die Oberkante nicht mehr, und der",
-  "//": "Precheck faellt mit \"Port VGND is too far from top edge of module\"",
-  "//": "-- Tiny Tapeout verbindet die Kacheln ueber genau diese Anschluesse.",
-  "PDN_OBSTRUCTIONS": [["TopMetal1", 7.04, 110.46, 195.04, 203.28]],
+  "//": "Deshalb steht das Makro HOCHKANT und LINKS. Die Aussparung",
+  "//": "unterbricht die senkrechten Streifen ueber ihre volle Breite; die",
+  "//": "waagrechten Versorgungsschienen der Zellreihen ueberbruecken das",
+  "//": "nicht, sie haengen selbst an den Streifen. Quer und mittig zerfiel",
+  "//": "das Netz deshalb in zwei Inseln: 43221 power grid violations,",
+  "//": "PSM-0069 Check connectivity failed. Hochkant und links bleiben",
+  "//": "rechts 105 um Kernbreite frei -- bei 38.87 um Rasterweite mehr als",
+  "//": "zwei Streifen, die von der Unter- bis zur Oberkante durchlaufen.",
+  "PDN_OBSTRUCTIONS": [["TopMetal1", 3.88, 62.87, 95.88, 250.87]],
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",
