@@ -1,7 +1,7 @@
 ---
 project:
   title:         "Oscillator Ising Machine"
-  author:        "Ryan / Hasi Industries"
+  author:        "Ryan Hasenfratz / Hasi Industries"
   discord:       ""
   description:   "Eight coupled ring oscillators that solve MAX-CUT by phase relaxation"
   # Ziel-Shuttle: TTIHP26b (IHP SG13G2), Einsendeschluss 21.09.2026,
