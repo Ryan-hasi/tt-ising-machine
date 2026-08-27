@@ -18,6 +18,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+/*
+ * Zeitbasis: zwingend erforderlich, nicht Kosmetik.
+ *
+ * Die Verzoegerungen unten stehen in Pikosekunden -- 70 ps je Inverter,
+ * 16 Stufen, also rund 2,35 ns Umlaufzeit und 425 MHz. Ohne eigene
+ * `timescale in DIESER Datei nimmt Icarus seine Vorgabe von 1 s, und aus
+ * `#70` werden 70 SEKUNDEN. Der Ring schaltet dann innerhalb der wenigen
+ * Mikrosekunden Simulationszeit kein einziges Mal um, jedes Ringnetz
+ * bleibt auf X, und das X wandert durch den gesamten Kern.
+ *
+ * Eine `timescale in tb.v allein genuegt nicht: die Direktive gilt ab
+ * ihrer Stelle in der Uebersetzungsreihenfolge, und tb.v wird zuletzt
+ * uebersetzt. Icarus warnt darueber nur beilaeufig mit "Found both default
+ * and explicit timescale based delays".
+ */
+`timescale 1ps / 1ps
+
 `default_nettype none
 
 /* verilator lint_off DECLFILENAME */

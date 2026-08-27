@@ -15,9 +15,13 @@
 
 module tb ();
 
+  // Tiefe 1: nur die Anschluesse von tb selbst. Die Ringe schwingen mit
+  // 425 MHz, ein vollstaendiger Mitschnitt ueber 25 us waere millionenfach
+  // gross und bremste die Simulation erheblich. Wer die Ringnetze sehen
+  // will, setzt hier 0 ein.
   initial begin
     $dumpfile("tb.vcd");
-    $dumpvars(0, tb);
+    $dumpvars(1, tb);
     #1;
   end
 
@@ -30,16 +34,10 @@ module tb ();
   wire [7:0] uio_out;
   wire [7:0] uio_oe;
 
-`ifdef GL_TEST
-  wire VPWR = 1'b1;
-  wire VGND = 1'b0;
-`endif
-
+  // Keine VPWR/VGND-Anschluesse: die Netzliste von ihp-sg13g2 wird ohne
+  // USE_POWER_PINS erzeugt und kennt sie nicht. (Bei sky130 waere es
+  // andersherum -- daher stand das hier urspruenglich.)
   tt_um_hasi_ising user_project (
-`ifdef GL_TEST
-      .VPWR   (VPWR),
-      .VGND   (VGND),
-`endif
       .ui_in  (ui_in),
       .uo_out (uo_out),
       .uio_in (uio_in),

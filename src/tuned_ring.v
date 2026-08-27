@@ -30,6 +30,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+`timescale 1ps / 1ps
+
 `default_nettype none
 
 module tuned_ring #(
